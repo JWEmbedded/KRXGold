@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101216">
+  <title>KRX 금현물 수익률</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0d0f13;
+      --card: #181b21;
+      --line: #292e37;
+      --text: #f6f7f9;
+      --muted: #969daa;
+      --gold: #f2c45c;
+      --up: #ff7077;
+      --down: #65aaff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 90% 0, rgba(242, 196, 92, .14), transparent 34%), var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      width: min(100%, 560px);
+      min-height: 100vh;
+      margin: auto;
+      padding: max(28px, env(safe-area-inset-top)) 18px max(30px, env(safe-area-inset-bottom));
+    }
+
+    header { margin: 0 4px 22px; }
+    .tag { margin: 0 0 8px; color: var(--gold); font-size: 13px; font-weight: 800; letter-spacing: .12em; }
+    h1 { margin: 0; font-size: clamp(27px, 7vw, 36px); letter-spacing: -.04em; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+
+    .summary {
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 17px;
+      padding: 24px;
+      border: 1px solid rgba(242, 196, 92, .38);
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(242, 196, 92, .16), rgba(24, 27, 33, .96) 64%);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .25);
+    }
+
+    .summary::after {
+      content: "";
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      top: -55px;
+      right: -45px;
+      border: 22px solid rgba(242, 196, 92, .08);
+      border-radius: 50%;
+    }
+
+    .summary-label { color: #d9cca3; font-size: 14px; }
+    .summary-value { margin: 7px 0 5px; color: var(--gold); font-size: clamp(40px, 11vw, 54px); font-weight: 850; letter-spacing: -.05em; line-height: 1; }
+    .summary-note { color: var(--muted); font-size: 12px; }
+
+    .latest {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0 2px 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--card);
+    }
+
+    .latest span { color: var(--muted); font-size: 13px; }
+    .latest strong { font-size: 20px; }
+    .list { overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--card); }
+    .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 76px; padding: 15px 18px; border-bottom: 1px solid var(--line); }
+    .row:last-child { border: 0; }
+    .year { margin-bottom: 5px; font-size: 17px; font-weight: 750; }
+    .price { color: var(--muted); font-size: 13px; }
+    .rate { text-align: right; font-size: 20px; font-weight: 850; font-variant-numeric: tabular-nums; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .base { color: var(--muted); font-size: 13px; }
+    footer { margin: 18px 4px 0; color: #747b87; font-size: 11px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="tag">KRX GOLD</p>
+      <h1>금현물 연도별 수익률</h1>
+      <p class="subtitle">연말 종가 기준 · 최근 연도순</p>
+    </header>
+
+    <section class="summary" aria-label="연평균 수익률">
+      <div class="summary-label">연평균 수익률</div>
+      <div class="summary-value" id="average-return">-</div>
+    </section>
+
+    <section class="list" id="returns" aria-label="연도별 수익률 목록"></section>
+
+    <footer>
+      수익률은 전년도 종가 대비 등락률이며, 연평균은 각 연도 수익률의 단순 산술평균입니다.<br>
+      제공된 종가로 계산한 참고용 정보이며 투자 권유가 아닙니다.
+    </footer>
+  </main>
+
+  <script>
+    const prices = [
+      { year: 2016, close: 45200 },
+      { year: 2017, close: 44840 },
+      { year: 2018, close: 45970 },
+      { year: 2019, close: 56540 },
+      { year: 2020, close: 66370 },
+      { year: 2021, close: 68950 },
+      { year: 2022, close: 74360 },
+      { year: 2023, close: 86340 },
+      { year: 2024, close: 127850 },
+      { year: 2025, close: 206190 },
+      { year: 2026, close: 153790 }
+    ];
+
+    const won = new Intl.NumberFormat("ko-KR");
+    const annualReturns = prices.slice(1).map((item, index) => ((item.close / prices[index].close) - 1) * 100);
+    const averageReturn = annualReturns.reduce((sum, rate) => sum + rate, 0) / annualReturns.length;
+    document.querySelector("#average-return").textContent = `${averageReturn >= 0 ? "+" : ""}${averageReturn.toFixed(1)}%`;
+
+    document.querySelector("#returns").innerHTML = [...prices].slice(1).reverse().map((item) => {
+      const index = prices.findIndex((entry) => entry.year === item.year);
+      const previous = prices[index - 1];
+      const rate = previous ? ((item.close / previous.close) - 1) * 100 : null;
+      const rateText = rate === null ? "기준 연도" : `${rate >= 0 ? "+" : ""}${rate.toFixed(1)}%`;
+      const rateClass = rate === null ? "base" : rate >= 0 ? "up" : "down";
+
+      return `<article class="row">
+        <div>
+          <div class="year">${item.year}년 수익률</div>
+          <div class="price">종가 ${won.format(item.close)}원</div>
+        </div>
+        <div class="rate ${rateClass}">${rateText}</div>
+      </article>`;
+    }).join("");
+  </script>
+</body>
+</html>
